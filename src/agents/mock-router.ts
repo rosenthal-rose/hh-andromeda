@@ -16,7 +16,7 @@ export function answerWithMockAgent(input: string): MockReply {
     return {
       agent: "accounts",
       text: [
-        "🧪 **Mock · Agente de cuentas**",
+        "🧪 Mock · Agente de cuentas",
         "Puedo ayudarte con inicio de sesión y sesiones.",
         "En esta demo no consulto ni modifico Supabase. Prueba /login y /status para las operaciones reales que ya existen.",
       ].join("\n"),
@@ -27,7 +27,7 @@ export function answerWithMockAgent(input: string): MockReply {
     return {
       agent: "billing",
       text: [
-        "🧪 **Mock · Agente de créditos y facturación**",
+        "🧪 Mock · Agente de créditos y facturación",
         "Este especialista está en modo demostración: no consulta saldos ni procesa pagos.",
         "Usa /status para ver los créditos reales de tu cuenta.",
       ].join("\n"),
@@ -49,7 +49,7 @@ export function answerWithMockAgent(input: string): MockReply {
   return {
     agent: "general",
     text: [
-      "🧪 **Mock · Agente general**",
+      "🧪 Mock · Agente general",
       "Recibí tu mensaje y el orquestador lo asignó al agente general.",
       "Esta respuesta es fija y determinista; todavía no hay un modelo de IA conectado.",
       "Cuando configuremos un proveedor compatible con Eve, este agente podrá responder de forma generativa.",
