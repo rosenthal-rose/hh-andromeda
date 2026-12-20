@@ -10,7 +10,21 @@ export function getBot(): Bot {
       throw new Error("TELEGRAM_TOKEN environment variable is required");
     }
 
-    botInstance = new Bot(token).command("start", (ctx) => ctx.send("<ok />"));
+    botInstance = new Bot(token)
+      .command("start", (ctx) => ctx.send("<ok />"))
+      .command("status", (ctx) => {
+        const credits = process.env.CREDITS_BALANCE ?? "0";
+        const dailyLimit = process.env.DAILY_CREDIT_LIMIT ?? "0";
+        const weeklyLimit = process.env.WEEKLY_CREDIT_LIMIT ?? "0";
+
+        return ctx.send(
+          [
+            `Credits: ${credits}`,
+            `Daily credit limit: ${dailyLimit}`,
+            `Weekly credit limit: ${weeklyLimit}`,
+          ].join("\n")
+        );
+      });
   }
 
   return botInstance;
