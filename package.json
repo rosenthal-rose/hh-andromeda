@@ -1,5 +1,5 @@
 {
-  "name": "gramio-telegram-bot",
+  "name": "hh-andromeda",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -8,7 +8,8 @@
     "dev": "vercel dev"
   },
   "dependencies": {
-    "gramio": "^0.15.3"
+    "gramio": "^0.15.3",
+    "hono": "^5.0.3"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",

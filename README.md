@@ -1,6 +1,6 @@
-# GramIO Telegram Bot on Vercel
+# hh-andromeda
 
-A minimal Telegram bot built with [GramIO](https://gramio.dev/) and deployed on Vercel Serverless Functions.
+A minimal Telegram bot built with [GramIO](https://gramio.dev/) and [Hono](https://hono.dev/), deployed on Vercel.
 
 ## Behavior
 
@@ -13,7 +13,7 @@ A minimal Telegram bot built with [GramIO](https://gramio.dev/) and deployed on 
 ## Endpoints
 
 - `GET /` and `GET /api/webhook` — health check
-- `POST /api/webhook` — Telegram webhook endpoint
+- `POST /api/webhook` — Telegram webhook endpoint (powered by `webhookHandler(bot, "hono", { shouldWait: true })`)
 
 ## Set Webhook
 
