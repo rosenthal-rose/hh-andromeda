@@ -104,7 +104,16 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      [_ in never]: never;
+      login_telegram_user: {
+        Args: {
+          p_first_name: string | null;
+          p_last_name: string | null;
+          p_telegram_chat_id: number;
+          p_telegram_user_id: number;
+          p_username: string | null;
+        };
+        Returns: Json;
+      };
     };
     Enums: {
       [_ in never]: never;
