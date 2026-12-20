@@ -35,11 +35,11 @@ The Telegram bot now routes ordinary text messages through a deterministic mock 
 - **Credits and billing**: credits, limits, and payment questions.
 - **General**: everything else.
 
-Use `/help` to see the commands. Send any plain-text message to exercise the mock routing. Existing `/start`, `/login`, and `/status` behavior remains connected to Supabase.
+Use `/help` to see the commands. Log in with `/login` first; only users with an active session can send plain-text messages to the agent router. Existing `/start`, `/login`, and `/status` behavior remains connected to Supabase.
 
 The mock router makes no model calls and needs no AI SDK or AI Gateway API key. It is deliberately deterministic: it demonstrates routing and response boundaries, not generative intelligence.
 
-The `agent/` directory contains concise Eve-ready instructions for the orchestrator and its specialists. This is the first architectural step, **not yet an active Eve runtime**. Eve's agent execution still needs a configured model provider; once credentials are available, the mock boundary can be replaced with Eve's runtime/client without changing the Telegram session commands.
+The `agent/` directory contains concise Eve-ready instructions for the orchestrator and its specialists. Agent access is guarded in application code by an active, unexpired Supabase session; prompt instructions are not used as the security boundary. This is the first architectural step, **not yet an active Eve runtime**. Eve's agent execution still needs a configured model provider; once credentials are available, the mock boundary can be replaced with Eve's runtime/client without changing the Telegram session commands.
 
 To enable a future model-backed rollout, configure the provider credentials in Vercel environment variables. Do not commit API keys or paste them into chat.
 
