@@ -72,16 +72,8 @@ export async function upsertUserAndCreateOrRefreshSession(
   profile: TelegramUserProfile,
   telegramChatId: number
 ): Promise<{ user: UserRow; session: SessionRow; alreadyActive: boolean }> {
-  const { data: user, error: userError } = await getSupabase().from("users")
-    .upsert({
-      telegram_user_id: profile.telegramUserId,
-      username: profile.username ?? null,
-      first_name: profile.firstName ?? null,
-      last_name: profile.lastName ?? null,
-    }, { onConflict: "telegram_user_id" }).select("*").single();
-  if (userError) throw userError;
-
-  const { data, error } = await getSupabase().rpc("login_telegram_user", {
+  const supabase = getSupabase();
+  const { data, error } = await supabase.rpc("login_telegram_user", {
     p_telegram_user_id: profile.telegramUserId,
     p_username: profile.username ?? null,
     p_first_name: profile.firstName ?? null,
@@ -90,5 +82,8 @@ export async function upsertUserAndCreateOrRefreshSession(
   });
   if (error) throw error;
   const payload = data as { session: SessionRow; already_active: boolean };
+
+  const user = await getUserByTelegramId(profile.telegramUserId);
+  if (!user) throw new Error("Login RPC completed but user could not be loaded");
   return { user, session: payload.session, alreadyActive: payload.already_active };
 }
