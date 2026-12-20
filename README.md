@@ -4,15 +4,15 @@ A minimal Telegram bot built with [GramIO](https://gramio.dev/) and [Hono](https
 
 ## Behavior
 
-- `/start` — responds with `<ok />`
-- `/status` — shows current credits, daily credit limit, and weekly credit limit
+- `/start` — checks Supabase for an active session; suggests `/login` if none exists, or confirms the active session
+- `/login` — creates or updates the user in Supabase `public.users` and creates (or refreshes) an active session in `public.sessions`
+- `/status` — reads the user's credits balance, daily credit limit, weekly credit limit, and session status from Supabase
 
 ## Environment Variables
 
 - `TELEGRAM_TOKEN` — Telegram Bot API token from [@BotFather](https://t.me/BotFather)
-- `CREDITS_BALANCE` *(optional, default `0`)* — current plan credit balance
-- `DAILY_CREDIT_LIMIT` *(optional, default `0`)* — daily credit limit
-- `WEEKLY_CREDIT_LIMIT` *(optional, default `0`)* — weekly credit limit
+- `SUPABASE_URL` — Supabase project URL for the `andromeda` database
+- `SUPABASE_SERVICE_ROLE_KEY` — Supabase server-side service role key (or `SUPABASE_SECRET_KEY`). Never expose this in client-side code.
 
 ## Endpoints
 
