@@ -1,4 +1,5 @@
 import { Bot } from "gramio";
+import { answerWithMockAgent } from "./agents/mock-router.js";
 import {
   getUserAndActiveSession,
   touchSession,
@@ -95,6 +96,19 @@ export function getBot(): Bot {
         }
 
         return ctx.send(lines.join("\n"));
+      })
+      .command("help", (ctx) =>
+        ctx.send(
+          "Andromeda · comandos: /start, /login, /status y /help. " +
+          "También puedes escribir un mensaje para probar los agentes en modo mock."
+        )
+      )
+      .on("message", async (ctx) => {
+        const message = ctx.text?.trim();
+        if (!message || message.startsWith("/")) return;
+
+        const reply = answerWithMockAgent(message);
+        return ctx.send(reply.text);
       });
   }
 
