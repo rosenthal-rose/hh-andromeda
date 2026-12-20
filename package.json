@@ -5,7 +5,11 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "dev": "vercel dev"
+    "dev": "vercel dev",
+    "lint": "oxlint .",
+    "lint:fix": "oxlint --fix .",
+    "format": "oxfmt .",
+    "format:check": "oxfmt . --check"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.1",
@@ -14,6 +18,8 @@
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "oxlint": "^1.98.0",
+    "oxfmt": "^0.83.0"
   }
-}
+}\n
