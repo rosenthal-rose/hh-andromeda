@@ -42,3 +42,15 @@ The mock router makes no model calls and needs no AI SDK or AI Gateway API key. 
 The `agent/` directory contains concise Eve-ready instructions for the orchestrator and its specialists. This is the first architectural step, **not yet an active Eve runtime**. Eve's agent execution still needs a configured model provider; once credentials are available, the mock boundary can be replaced with Eve's runtime/client without changing the Telegram session commands.
 
 To enable a future model-backed rollout, configure the provider credentials in Vercel environment variables. Do not commit API keys or paste them into chat.
+
+## Development tooling
+
+- `npm run typecheck`: TypeScript validation.
+- `npm run lint` / `npm run lint:fix`: Oxlint.
+- `npm run format` / `npm run format:check`: Oxfmt.
+
+GramIO AI skills and framework references: [GramIO AI Skills](https://gramio.dev/guides/ai-skills). To install the project skill locally, run `npx skills add gramiojs/documentation/skills --skill gramio`.
+
+## Agent access
+
+All ordinary text messages are gated by the active Supabase session. Without a valid, unexpired login session, the bot responds with `Please log in first with /login.` The `/start`, `/login`, `/status`, and `/help` commands remain available without an agent session so users can establish or inspect access.
