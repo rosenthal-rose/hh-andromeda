@@ -16,74 +16,36 @@ let supabaseInstance: SupabaseClient<Database> | null = null;
 export function getSupabase(): SupabaseClient<Database> {
   if (!supabaseInstance) {
     const url = process.env.SUPABASE_URL;
-    const key =
-      process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.SUPABASE_SECRET_KEY;
-
-    if (!url) {
-      throw new Error("SUPABASE_URL environment variable is required");
-    }
-
-    if (!key) {
-      throw new Error(
-        "SUPABASE_SERVICE_ROLE_KEY (or SUPABASE_SECRET_KEY) environment variable is required"
-      );
-    }
-
+    const key = process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.SUPABASE_SECRET_KEY;
+    if (!url) throw new Error("SUPABASE_URL environment variable is required");
+    if (!key) throw new Error("SUPABASE_SERVICE_ROLE_KEY (or SUPABASE_SECRET_KEY) environment variable is required");
     supabaseInstance = createClient<Database>(url, key, {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-      },
+      auth: { persistSession: false, autoRefreshToken: false },
     });
   }
-
   return supabaseInstance;
 }
 
-function isSessionExpired(session: SessionRow, nowMs = Date.now()): boolean {
-  if (!session.expires_at) {
-    return false;
-  }
-
-  return new Date(session.expires_at).getTime() <= nowMs;
-}
-
-export async function getUserByTelegramId(
-  telegramUserId: number
-): Promise<UserRow | null> {
-  const supabase = getSupabase();
-  const { data, error } = await supabase
-    .from("users")
-    .select("*")
-    .eq("telegram_user_id", telegramUserId)
-    .maybeSingle();
-
-  if (error) {
-    throw error;
-  }
-
+export async function getUserByTelegramId(telegramUserId: number): Promise<UserRow | null> {
+  const { data, error } = await getSupabase()
+    .from("users").select("*").eq("telegram_user_id", telegramUserId).maybeSingle();
+  if (error) throw error;
   return data;
 }
 
-export async function getActiveSessionForUser(
-  userId: string
-): Promise<SessionRow | null> {
+export async function getActiveSessionForUser(userId: string): Promise<SessionRow | null> {
   const supabase = getSupabase();
-  const { data, error } = await supabase
-    .from("sessions")
-    .select("*")
-    .eq("user_id", userId)
-    .eq("is_active", true)
-    .maybeSingle();
+  const { data, error } = await supabase.from("sessions").select("*")
+    .eq("user_id", userId).eq("is_active", true).maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
 
-  if (error) {
-    throw error;
-  }
-
-  if (!data || isSessionExpired(data)) {
+  if (!data.expires_at || new Date(data.expires_at).getTime() <= Date.now()) {
+    const { error: deactivateError } = await supabase.from("sessions")
+      .update({ is_active: false }).eq("id", data.id).eq("is_active", true);
+    if (deactivateError) throw deactivateError;
     return null;
   }
-
   return data;
 }
 
@@ -92,131 +54,36 @@ export async function getUserAndActiveSession(telegramUserId: number): Promise<{
   session: SessionRow | null;
 }> {
   const user = await getUserByTelegramId(telegramUserId);
-  if (!user) {
-    return { user: null, session: null };
-  }
-
-  const session = await getActiveSessionForUser(user.id);
-  return { user, session };
+  if (!user) return { user: null, session: null };
+  return { user, session: await getActiveSessionForUser(user.id) };
 }
 
-export async function touchSession(
-  sessionId: string,
-  telegramChatId?: number
-): Promise<void> {
-  const supabase = getSupabase();
+export async function touchSession(sessionId: string, telegramChatId?: number): Promise<void> {
   const update: { last_seen_at: string; telegram_chat_id?: number } = {
     last_seen_at: new Date().toISOString(),
   };
-
-  if (telegramChatId !== undefined) {
-    update.telegram_chat_id = telegramChatId;
-  }
-
-  const { error } = await supabase
-    .from("sessions")
-    .update(update)
-    .eq("id", sessionId);
-
-  if (error) {
-    throw error;
-  }
+  if (telegramChatId !== undefined) update.telegram_chat_id = telegramChatId;
+  const { error } = await getSupabase().from("sessions").update(update)
+    .eq("id", sessionId).eq("is_active", true);
+  if (error) throw error;
 }
 
 export async function upsertUserAndCreateOrRefreshSession(
   profile: TelegramUserProfile,
   telegramChatId: number
-): Promise<{
-  user: UserRow;
-  session: SessionRow;
-  alreadyActive: boolean;
-}> {
+): Promise<{ user: UserRow; session: SessionRow; alreadyActive: boolean }> {
   const supabase = getSupabase();
-  const nowIso = new Date().toISOString();
+  const { data, error } = await supabase.rpc("login_telegram_user", {
+    p_telegram_user_id: profile.telegramUserId,
+    p_username: profile.username ?? null,
+    p_first_name: profile.firstName ?? null,
+    p_last_name: profile.lastName ?? null,
+    p_telegram_chat_id: telegramChatId,
+  });
+  if (error) throw error;
+  const payload = data as { session: SessionRow; already_active: boolean };
 
-  // Only update profile fields so existing credit balances and limits are preserved.
-  const { data: user, error: userError } = await supabase
-    .from("users")
-    .upsert(
-      {
-        telegram_user_id: profile.telegramUserId,
-        username: profile.username ?? null,
-        first_name: profile.firstName ?? null,
-        last_name: profile.lastName ?? null,
-      },
-      { onConflict: "telegram_user_id" }
-    )
-    .select("*")
-    .single();
-
-  if (userError) {
-    throw userError;
-  }
-
-  const { data: existingSession, error: sessionLookupError } = await supabase
-    .from("sessions")
-    .select("*")
-    .eq("user_id", user.id)
-    .eq("is_active", true)
-    .maybeSingle();
-
-  if (sessionLookupError) {
-    throw sessionLookupError;
-  }
-
-  if (existingSession && !isSessionExpired(existingSession)) {
-    const { data: refreshedSession, error: refreshError } = await supabase
-      .from("sessions")
-      .update({
-        telegram_chat_id: telegramChatId,
-        last_seen_at: nowIso,
-      })
-      .eq("id", existingSession.id)
-      .select("*")
-      .single();
-
-    if (refreshError) {
-      throw refreshError;
-    }
-
-    return {
-      user,
-      session: refreshedSession,
-      alreadyActive: true,
-    };
-  }
-
-  // Deactivate an expired session first so sessions_one_active_per_user_idx stays satisfied.
-  if (existingSession) {
-    const { error: deactivateError } = await supabase
-      .from("sessions")
-      .update({ is_active: false })
-      .eq("id", existingSession.id);
-
-    if (deactivateError) {
-      throw deactivateError;
-    }
-  }
-
-  const { data: newSession, error: insertError } = await supabase
-    .from("sessions")
-    .insert({
-      user_id: user.id,
-      telegram_chat_id: telegramChatId,
-      is_active: true,
-      logged_in_at: nowIso,
-      last_seen_at: nowIso,
-    })
-    .select("*")
-    .single();
-
-  if (insertError) {
-    throw insertError;
-  }
-
-  return {
-    user,
-    session: newSession,
-    alreadyActive: false,
-  };
+  const user = await getUserByTelegramId(profile.telegramUserId);
+  if (!user) throw new Error("Login RPC completed but user could not be loaded");
+  return { user, session: payload.session, alreadyActive: payload.already_active };
 }

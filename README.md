@@ -1,28 +1,28 @@
 # hh-andromeda
 
-A minimal Telegram bot built with [GramIO](https://gramio.dev/) and [Hono](https://hono.dev/), deployed on Vercel.
+A Telegram bot built with GramIO and Hono, deployed on Vercel.
 
-## Behavior
+## Commands
 
-- `/start` — checks Supabase for an active session; suggests `/login` if none exists, or confirms the active session
-- `/login` — creates or updates the user in Supabase `public.users` and creates (or refreshes) an active session in `public.sessions`
-- `/status` — reads the user's credits balance, daily credit limit, weekly credit limit, and session status from Supabase
+- `/start` checks the current session without extending its expiry.
+- `/login` creates a session or refreshes its expiry to 30 days from the command.
+- `/status` displays credits, limits, and session status without extending expiry.
 
-## Environment Variables
+Sessions expire 30 days after the most recent successful `/login`. Activity through `/start` or `/status` does not extend that deadline.
 
-- `TELEGRAM_TOKEN` — Telegram Bot API token from [@BotFather](https://t.me/BotFather)
-- `SUPABASE_URL` — Supabase project URL for the `andromeda` database
-- `SUPABASE_SERVICE_ROLE_KEY` — Supabase server-side service role key (or `SUPABASE_SECRET_KEY`). Never expose this in client-side code.
+## Environment variables
 
-## Endpoints
+- `TELEGRAM_TOKEN`: Telegram Bot API token.
+- `TELEGRAM_WEBHOOK_SECRET`: secret configured with Telegram's `setWebhook` `secret_token` parameter. The webhook rejects requests when this value or the matching Telegram header is absent.
+- `SUPABASE_URL`: Supabase project URL.
+- `SUPABASE_SERVICE_ROLE_KEY`: server-side Supabase service-role key (or `SUPABASE_SECRET_KEY`). Never expose it client-side.
 
-- `GET /` and `GET /api/webhook` — health check
-- `POST /api/webhook` — Telegram webhook endpoint (powered by `webhookHandler(bot, "hono", { shouldWait: true })`)
+## Deployment
 
-## Set Webhook
+1. Apply the SQL migration in `supabase/migrations` to the target Supabase project.
+2. Add `TELEGRAM_WEBHOOK_SECRET` to the Vercel Preview environment (and later Production) using a securely generated value.
+3. Deploy Preview and verify the health endpoints, unauthorized webhook rejection, valid Telegram webhook delivery, and session behavior.
+4. Configure Telegram's webhook with the same secret using the Bot API `setWebhook` `secret_token` parameter.
+5. Promote to Production only after Preview validation. Do not commit real secrets.
 
-```bash
-curl -X POST "https://api.telegram.org/bot<TELEGRAM_TOKEN>/setWebhook" \
-  -H "Content-Type: application/json" \
-  -d '{"url":"https://<YOUR_VERCEL_DOMAIN>/api/webhook"}'
-```
+The migration backfills null expirations from `logged_in_at`, deactivates expired sessions, restricts table access to `service_role`, and installs an atomic login RPC. Apply it only after reviewing it against the target database schema.
